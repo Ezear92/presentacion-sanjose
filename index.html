@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1f35">
+<title>Abastecimiento Colaborativo</title>
+<style>
+/* ════════════════════════════════════
+   BASE
+════════════════════════════════════ */
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+:root {
+  --navy:   #0d1f35;
+  --blue:   #1a3c5e;
+  --sky:    #3b82f6;
+  --sky-lt: #5ab4ff;
+  --green:  #10b981;
+  --amber:  #f59e0b;
+  --red:    #ef4444;
+  --violet: #8b5cf6;
+  --white:  #ffffff;
+  --text:   #e8f0fb;
+  --muted:  rgba(232,240,251,.55);
+  --card:   rgba(255,255,255,.07);
+  --card-b: rgba(255,255,255,.12);
+  --radius: 18px;
+}
+
+html, body {
+  width:100%; height:100%;
+  overflow:hidden;
+  background: var(--navy);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ════════════════════════════════════
+   DECK
+════════════════════════════════════ */
+.deck {
+  position:relative;
+  width:100%; height:100%;
+  overflow:hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 72px 0; /* bottom = nav bar height */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition: transform .42s cubic-bezier(.4,0,.2,1), opacity .3s ease;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.slide.active  { opacity:1; pointer-events:all; transform:translateX(0); }
+.slide.behind  { opacity:0; transform:translateX(-80px); }
+
+/* ════════════════════════════════════
+   PROGRESS BAR
+════════════════════════════════════ */
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: rgba(255,255,255,.1);
+  z-index: 100;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sky), var(--green));
+  transition: width .4s ease;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ════════════════════════════════════
+   NAV BAR (bottom)
+════════════════════════════════════ */
+.nav-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(13,31,53,.92);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255,255,255,.08);
+  z-index: 100;
+}
+.nav-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.08);
+  color: var(--white);
+  font-size: 20px;
+  display: flex; align-items:center; justify-content:center;
+  cursor: pointer;
+  transition: background .15s, transform .1s;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+}
+.nav-btn:active { transform: scale(.9); background: rgba(255,255,255,.2); }
+.nav-btn.dim { opacity:.3; pointer-events:none; }
+.nav-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex:1;
+  justify-content: center;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.25);
+  transition: all .3s;
+  cursor: pointer;
+}
+.dot.on { width: 20px; background: var(--white); }
+.counter {
+  font-size: 11px;
+  opacity: .35;
+  letter-spacing: .1em;
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ════════════════════════════════════
+   SLIDE CONTENT WRAPPER
+════════════════════════════════════ */
+.sc {
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ════════════════════════════════════
+   TYPOGRAPHY
+════════════════════════════════════ */
+.tag {
+  font-size: 10px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--sky-lt);
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag::before {
+  content: '';
+  width: 16px; height: 2px;
+  background: var(--sky);
+  border-radius: 1px;
+  display: inline-block;
+}
+h1.big {
+  font-size: clamp(30px, 8vw, 44px);
+  font-weight: 900;
+  line-height: 1.08;
+  margin-bottom: 12px;
+}
+h2.title {
+  font-size: clamp(22px, 6vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+.hl    { color: var(--sky-lt); }
+.hl-g  { color: var(--green);  }
+.hl-a  { color: var(--amber);  }
+.hl-r  { color: #f87171; }
+.hl-v  { color: #c4b5fd; }
+.body-text {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.body-text strong { color: var(--text); }
+
+/* ════════════════════════════════════
+   ILLUSTRATION WRAPPER
+════════════════════════════════════ */
+.illo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 20px;
+  flex-shrink: 0;
+}
+
+/* ════════════════════════════════════
+   CARDS & LISTS
+════════════════════════════════════ */
+.glass {
+  background: var(--card);
+  border: 1px solid var(--card-b);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 10px;
+}
+.glass-green { background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.25); }
+.glass-amber { background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.25); }
+.glass-violet{ background:rgba(139,92,246,.1); border-color:rgba(139,92,246,.25); }
+.glass-red   { background:rgba(239,68,68,.1);  border-color:rgba(239,68,68,.25);  }
+.glass-sky   { background:rgba(59,130,246,.1); border-color:rgba(59,130,246,.25); }
+
+.row { display:flex; gap:10px; align-items:flex-start; }
+.row-icon { font-size:22px; flex-shrink:0; margin-top:1px; }
+.row-body h4 { font-size:14px; font-weight:700; margin-bottom:3px; }
+.row-body p  { font-size:13px; opacity:.7; line-height:1.5; }
+
+/* ════════════════════════════════════
+   ROLE GRID
+════════════════════════════════════ */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin: 4px 0;
+}
+.role-card {
+  background: var(--card);
+  border: 1px solid var(--card-b);
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  transition: transform .2s;
+}
+.role-card:active { transform: scale(.96); }
+.role-em { font-size: 36px; display:block; margin-bottom:7px; }
+.role-name { font-size: 12px; font-weight: 800; }
+.role-desc { font-size: 10px; opacity:.55; margin-top:2px; }
+
+/* ════════════════════════════════════
+   FLOW VERTICAL
+════════════════════════════════════ */
+.vflow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  padding-left: 28px;
+}
+.vflow::before {
+  content:'';
+  position:absolute;
+  left:16px; top:16px; bottom:16px;
+  width:2px;
+  background:linear-gradient(to bottom, var(--sky), var(--green));
+  border-radius:1px;
+  opacity:.4;
+}
+.vf-item {
+  display:flex;
+  gap:14px;
+  align-items:flex-start;
+  position:relative;
+  padding-bottom:14px;
+}
+.vf-dot {
+  position:absolute;
+  left:-20px; top:8px;
+  width:10px; height:10px;
+  border-radius:50%;
+  background:var(--sky);
+  border:2px solid var(--navy);
+  flex-shrink:0;
+}
+.vf-item.done .vf-dot { background:var(--green); }
+.vf-icon  { font-size:24px; flex-shrink:0; }
+.vf-body h4 { font-size:14px; font-weight:700; margin-bottom:2px; }
+.vf-body p  { font-size:12px; opacity:.6; line-height:1.5; }
+
+/* ════════════════════════════════════
+   TIP CALLOUT
+════════════════════════════════════ */
+.tip {
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  background:rgba(59,130,246,.12);
+  border:1px solid rgba(59,130,246,.25);
+  border-radius:14px;
+  padding:14px;
+  margin-top:auto;
+  padding-top:12px;
+}
+.tip-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+.tip p { font-size:12.5px; color:#93c5fd; line-height:1.5; }
+.tip strong { color:#bfdbfe; }
+
+/* ════════════════════════════════════
+   STAT ROW
+════════════════════════════════════ */
+.stats-row {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:14px 0;
+}
+.stat-b {
+  background:var(--card);
+  border:1px solid var(--card-b);
+  border-radius:14px;
+  padding:14px 8px;
+  text-align:center;
+}
+.stat-n { font-size:28px; font-weight:900; line-height:1; }
+.stat-l { font-size:10px; opacity:.5; margin-top:4px; line-height:1.3; }
+
+/* ════════════════════════════════════
+   BEFORE / AFTER (vertical stack)
+════════════════════════════════════ */
+.ba-before, .ba-after {
+  border-radius:14px;
+  padding:16px;
+  margin-bottom:10px;
+}
+.ba-before { background:#fef2f2; border:1.5px solid #fca5a5; }
+.ba-after  { background:#f0fdf4; border:1.5px solid #86efac; }
+.ba-before h3 { color:#dc2626; font-size:14px; font-weight:800; margin-bottom:10px; }
+.ba-after  h3 { color:#16a34a; font-size:14px; font-weight:800; margin-bottom:10px; }
+.ba-item { display:flex; gap:8px; font-size:13px; color:#374151; margin-bottom:7px; line-height:1.45; }
+
+/* ════════════════════════════════════
+   COVER SPECIFICS
+════════════════════════════════════ */
+.cover-bg {
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 50% 30%, rgba(59,130,246,.18) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+/* ════════════════════════════════════
+   ANIMATIONS
+════════════════════════════════════ */
+@keyframes float  { 0%,100%{transform:translateY(0)}  50%{transform:translateY(-10px)} }
+@keyframes float2 { 0%,100%{transform:translateY(0)}  50%{transform:translateY(-6px)}  }
+@keyframes glow   { 0%,100%{opacity:.6} 50%{opacity:1} }
+@keyframes in-up  { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes truck  { from{transform:translateX(-160px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+.f1 { animation: float  3.5s ease-in-out infinite; }
+.f2 { animation: float2 3s   ease-in-out .8s infinite; }
+.f3 { animation: float  4s   ease-in-out 1.6s infinite; }
+.glow { animation: glow 2.5s ease-in-out infinite; }
+.truck-a { animation: truck 1.2s cubic-bezier(.25,.46,.45,.94) .3s both; }
+
+/* ════════════════════════════════════
+   UTIL
+════════════════════════════════════ */
+.center { text-align:center; }
+.mt-auto { margin-top:auto; }
+.sep { height:1px; background:rgba(255,255,255,.08); margin:14px 0; }
+.badge {
+  display:inline-block;
+  font-size:11px; font-weight:700;
+  padding:3px 10px; border-radius:50px;
+}
+.badge-green { background:#dcfce7; color:#16a34a; }
+.badge-blue  { background:#dbeafe; color:#1d4ed8; }
+.badge-gray  { background:#f3f4f6; color:#6b7280; }
+
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+
+<div class="deck" id="deck">
+
+<!-- ══════════════════════════════════════════════
+  S01 — PORTADA
+══════════════════════════════════════════════ -->
+<section class="slide active" id="s0">
+  <div class="cover-bg"></div>
+  <div class="sc center" style="justify-content:center;gap:4px">
+
+    <!-- Logo box -->
+    <div class="illo" style="margin-bottom:16px">
+      <svg class="f1" width="110" height="110" viewBox="0 0 90 90">
+        <rect x="8" y="26" width="74" height="56" rx="8" fill="#3b82f6"/>
+        <polygon points="8,26 45,6 82,26" fill="#60a5fa"/>
+        <rect x="40" y="6" width="10" height="76" fill="#fbbf24" opacity=".85"/>
+        <rect x="8" y="47" width="74" height="10" fill="#fbbf24" opacity=".85"/>
+        <!-- Bow -->
+        <ellipse cx="30" cy="24" rx="16" ry="8" fill="#f59e0b" transform="rotate(-20,30,24)" opacity=".9"/>
+        <ellipse cx="60" cy="24" rx="16" ry="8" fill="#f59e0b" transform="rotate(20,60,24)" opacity=".9"/>
+        <circle cx="45" cy="22" r="8" fill="#d97706"/>
+        <!-- QR -->
+        <rect x="16" y="56" width="18" height="18" rx="2" fill="rgba(255,255,255,.9)"/>
+        <rect x="18" y="58" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="25" y="58" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="18" y="65" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="25" y="63" width="3" height="3" fill="#1a3c5e"/>
+        <rect x="23" y="67" width="5" height="5" fill="#1a3c5e"/>
+        <!-- Face -->
+        <circle cx="62" cy="68" r="4" fill="white" opacity=".5"/>
+        <circle cx="72" cy="68" r="4" fill="white" opacity=".5"/>
+        <path d="M59 76 Q67 82 75 76" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+      </svg>
+    </div>
+
+    <div class="tag" style="justify-content:center">San José Industrial · Multiempresa</div>
+    <h1 class="big" style="font-size:clamp(28px,9vw,42px)">
+      <span class="hl">Abastecimiento</span><br>Colaborativo
+    </h1>
+    <p style="font-size:15px;color:var(--muted);line-height:1.6;max-width:320px;margin:0 auto 24px">
+      La plataforma que conecta a <strong style="color:var(--text)">compras, proveedores y logística</strong>
+      en un solo lugar.
+    </p>
+
+    <!-- Mini truck -->
+    <div class="truck-a">
+      <svg width="220" height="56" viewBox="0 0 220 56">
+        <rect x="0" y="34" width="220" height="8" rx="2" fill="#0a1628"/>
+        <rect x="20" y="37" width="25" height="2" rx="1" fill="rgba(255,255,255,.2)"/>
+        <rect x="65" y="37" width="25" height="2" rx="1" fill="rgba(255,255,255,.2)"/>
+        <rect x="115" y="37" width="25" height="2" rx="1" fill="rgba(255,255,255,.2)"/>
+        <rect x="165" y="37" width="25" height="2" rx="1" fill="rgba(255,255,255,.2)"/>
+        <rect x="0" y="10" width="142" height="24" rx="4" fill="#2d5a8a"/>
+        <rect x="6" y="14" width="130" height="16" rx="3" fill="#1e4a7a"/>
+        <rect x="10" y="16" width="22" height="12" rx="2" fill="#34d399" opacity=".7"/>
+        <rect x="36" y="16" width="22" height="12" rx="2" fill="#5ab4ff" opacity=".7"/>
+        <rect x="62" y="16" width="22" height="12" rx="2" fill="#fbbf24" opacity=".7"/>
+        <rect x="88" y="16" width="22" height="12" rx="2" fill="#f87171" opacity=".7"/>
+        <rect x="144" y="14" width="68" height="20" rx="4" fill="#3b6ea5"/>
+        <rect x="150" y="17" width="52" height="14" rx="3" fill="#7eb8e8" opacity=".65"/>
+        <circle cx="32" cy="40" r="8" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+        <circle cx="32" cy="40" r="3" fill="#3b6ea5"/>
+        <circle cx="110" cy="40" r="8" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+        <circle cx="110" cy="40" r="3" fill="#3b6ea5"/>
+        <circle cx="188" cy="40" r="8" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+        <circle cx="188" cy="40" r="3" fill="#3b6ea5"/>
+      </svg>
+    </div>
+
+    <p style="font-size:12px;opacity:.3;margin-top:20px">Deslizá para comenzar →</p>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S02 — EL PROBLEMA
+══════════════════════════════════════════════ -->
+<section class="slide" id="s1">
+  <div class="sc">
+    <div class="tag">El punto de partida</div>
+    <h2 class="title">¿Cómo se hacía <span class="hl-r">antes?</span></h2>
+
+    <div class="illo" style="margin-bottom:14px">
+      <svg width="180" height="160" viewBox="0 0 200 180">
+        <!-- Desk -->
+        <rect x="20" y="138" width="160" height="10" rx="3" fill="#d97706"/>
+        <rect x="34" y="148" width="9" height="32" rx="2" fill="#b45309"/>
+        <rect x="158" y="148" width="9" height="32" rx="2" fill="#b45309"/>
+        <!-- Monitor -->
+        <rect x="68" y="90" width="64" height="48" rx="5" fill="#374151"/>
+        <rect x="72" y="94" width="56" height="36" rx="3" fill="#1f2937"/>
+        <text x="80" y="107" font-size="9" fill="#f87171" font-weight="bold">ERR × ×</text>
+        <text x="76" y="119" font-size="8" fill="#fbbf24">47 emails!</text>
+        <rect x="96" y="138" width="8" height="8" rx="1" fill="#374151"/>
+        <rect x="86" y="145" width="28" height="4" rx="2" fill="#374151"/>
+        <!-- Person head -->
+        <circle cx="100" cy="68" r="20" fill="#fed7aa"/>
+        <ellipse cx="100" cy="50" rx="20" ry="9" fill="#92400e"/>
+        <!-- X eyes -->
+        <text x="88" y="68" font-size="11" fill="#92400e" font-weight="900">✕</text>
+        <text x="99" y="68" font-size="11" fill="#92400e" font-weight="900">✕</text>
+        <!-- Down mouth -->
+        <path d="M90 78 Q100 73 110 78" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+        <!-- Sweat -->
+        <ellipse cx="118" cy="60" rx="4" ry="6" fill="#bfdbfe"/>
+        <!-- Body -->
+        <rect x="80" y="88" width="40" height="18" rx="5" fill="#fbbf24"/>
+        <!-- Flying paper 1 -->
+        <g class="f1">
+          <rect x="20" y="62" width="38" height="28" rx="2" fill="white" transform="rotate(-22,39,76)" opacity=".9"/>
+          <line x1="27" y1="70" x2="52" y2="70" stroke="#e5e7eb" stroke-width="1.5"/>
+          <line x1="27" y1="76" x2="50" y2="76" stroke="#e5e7eb" stroke-width="1.5"/>
+          <line x1="27" y1="82" x2="48" y2="82" stroke="#e5e7eb" stroke-width="1.5"/>
+        </g>
+        <!-- Flying paper 2 -->
+        <g class="f2">
+          <rect x="148" y="55" width="32" height="24" rx="2" fill="#fee2e2" transform="rotate(16,164,67)" opacity=".9"/>
+          <text x="155" y="69" font-size="11" fill="#dc2626" font-weight="bold">!!!</text>
+        </g>
+        <!-- WhatsApp bubble -->
+        <g class="f3">
+          <rect x="136" y="90" width="52" height="28" rx="8" fill="#25d366"/>
+          <text x="149" y="107" font-size="9" fill="white" font-weight="700">WA 📱</text>
+        </g>
+      </svg>
+    </div>
+
+    <p class="body-text">
+      Compras mandaba un mail. El proveedor confirmaba por WhatsApp.
+      Logística no sabía qué iba a llegar. Y cuando llegaba el camión,
+      <strong>nadie tenía los mismos datos</strong>.
+    </p>
+
+    <div class="glass glass-red">
+      <div class="row"><span class="row-icon">📧</span>
+        <div class="row-body"><h4>Sin trazabilidad</h4><p>Nadie sabe en qué estado está un pedido sin preguntarle a alguien</p></div>
+      </div>
+    </div>
+    <div class="glass glass-red">
+      <div class="row"><span class="row-icon">📊</span>
+        <div class="row-body"><h4>Excel desactualizados</h4><p>Cada área tiene su versión. Nunca coinciden. Siempre hay errores</p></div>
+      </div>
+    </div>
+    <div class="glass glass-red">
+      <div class="row"><span class="row-icon">🤷</span>
+        <div class="row-body"><h4>Sorpresas en la recepción</h4><p>Al abrir el camión se descubren diferencias que ya es tarde para resolver</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S03 — QUÉ ES LA PLATAFORMA
+══════════════════════════════════════════════ -->
+<section class="slide" id="s2">
+  <div class="sc">
+    <div class="tag">La solución</div>
+    <h2 class="title">Una sola verdad<br>para <span class="hl">todos</span></h2>
+
+    <div class="illo" style="margin:10px 0 18px">
+      <svg width="200" height="160" viewBox="0 0 200 160">
+        <!-- Center hub -->
+        <circle cx="100" cy="80" r="28" fill="#1e40af" stroke="#3b82f6" stroke-width="2"/>
+        <text x="100" y="76" font-size="18" text-anchor="middle">📦</text>
+        <text x="100" y="94" font-size="9" text-anchor="middle" fill="#93c5fd" font-weight="700">PLATAFORMA</text>
+        <!-- Connection lines -->
+        <line x1="100" y1="52" x2="100" y2="22" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+        <line x1="74"  y1="62" x2="40"  y2="40" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+        <line x1="74"  y1="98" x2="40"  y2="120" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+        <line x1="126" y1="62" x2="160" y2="40" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+        <line x1="126" y1="98" x2="160" y2="120" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+        <!-- Nodes -->
+        <circle cx="100" cy="14" r="14" fill="#1e40af" stroke="#60a5fa" stroke-width="1.5"/>
+        <text x="100" y="19" font-size="13" text-anchor="middle">📋</text>
+        <circle cx="28" cy="32" r="14" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
+        <text x="28" y="37" font-size="13" text-anchor="middle">🏭</text>
+        <circle cx="28" cy="128" r="14" fill="#4c1d95" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="28" y="133" font-size="13" text-anchor="middle">📦</text>
+        <circle cx="172" cy="32" r="14" fill="#7c2d12" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="172" y="37" font-size="13" text-anchor="middle">🚚</text>
+        <circle cx="172" cy="128" r="14" fill="#134e4a" stroke="#6ee7b7" stroke-width="1.5"/>
+        <text x="172" y="133" font-size="13" text-anchor="middle">📥</text>
+        <!-- Labels -->
+        <text x="100" y="6" font-size="7" text-anchor="middle" fill="#93c5fd">Compras</text>
+        <text x="22" y="22" font-size="7" text-anchor="middle" fill="#6ee7b7">Proveedor</text>
+        <text x="20" y="148" font-size="7" text-anchor="middle" fill="#c4b5fd">Logística</text>
+        <text x="178" y="22" font-size="7" text-anchor="middle" fill="#fcd34d">Transporte</text>
+        <text x="178" y="148" font-size="7" text-anchor="middle" fill="#99f6e4">Dirección</text>
+      </svg>
+    </div>
+
+    <p class="body-text">
+      La Plataforma Abastecimiento Colaborativo es el sistema donde todos los actores
+      de la cadena de suministro trabajan con <strong>la misma información, en tiempo real</strong>,
+      sin enviar mails ni mantener planillas separadas.
+    </p>
+
+    <div class="glass glass-sky">
+      <div class="row"><span class="row-icon">🏢</span>
+        <div class="row-body"><h4>Multi-empresa</h4><p>TGI, AMS y sus proveedores en un solo sistema. Cada uno ve solo lo suyo</p></div>
+      </div>
+    </div>
+    <div class="glass glass-green">
+      <div class="row"><span class="row-icon">🔍</span>
+        <div class="row-body"><h4>Trazabilidad total</h4><p>Cada acción registrada: quién, cuándo y por qué. Sin excepciones</p></div>
+      </div>
+    </div>
+    <div class="glass glass-violet">
+      <div class="row"><span class="row-icon">🔐</span>
+        <div class="row-body"><h4>Roles y permisos</h4><p>Cada usuario ve y hace solo lo que le corresponde según su rol</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S04 — LOS ROLES
+══════════════════════════════════════════════ -->
+<section class="slide" id="s3">
+  <div class="sc">
+    <div class="tag">El ecosistema</div>
+    <h2 class="title">¿Quiénes<br>participan?</h2>
+    <p class="body-text" style="margin-bottom:14px">
+      Cinco roles distintos, cada uno con su propio panel, sus acciones y su visibilidad.
+      Todos conectados en <strong>tiempo real</strong>.
+    </p>
+
+    <div class="role-grid">
+      <div class="role-card">
+        <span class="role-em">👩‍💼</span>
+        <div class="role-name">Compras</div>
+        <div class="role-desc">Crea y aprueba OCs</div>
+      </div>
+      <div class="role-card">
+        <span class="role-em">👷</span>
+        <div class="role-name">Proveedor</div>
+        <div class="role-desc">Prepara bultos</div>
+      </div>
+      <div class="role-card">
+        <span class="role-em">🚛</span>
+        <div class="role-name">Transporte</div>
+        <div class="role-desc">Retira y entrega</div>
+      </div>
+      <div class="role-card">
+        <span class="role-em">📦</span>
+        <div class="role-name">Logística</div>
+        <div class="role-desc">Recibe y verifica</div>
+      </div>
+      <div class="role-card">
+        <span class="role-em">📊</span>
+        <div class="role-name">Dirección</div>
+        <div class="role-desc">Dashboard y KPIs</div>
+      </div>
+      <div class="role-card glass-sky">
+        <span class="role-em">⚙️</span>
+        <div class="role-name">Admin</div>
+        <div class="role-desc">Configura todo</div>
+      </div>
+    </div>
+
+    <div class="tip" style="margin-top:16px">
+      <span class="tip-icon">💡</span>
+      <p>Un proveedor <strong>no puede ver</strong> las órdenes de otra empresa.
+      Un usuario de TGI <strong>no puede acceder</strong> a los datos de AMS.
+      El sistema lo garantiza automáticamente.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S05 — EL CICLO (5 pasos)
+══════════════════════════════════════════════ -->
+<section class="slide" id="s4">
+  <div class="sc">
+    <div class="tag">El recorrido completo</div>
+    <h2 class="title">El viaje de<br>un pedido</h2>
+    <p class="body-text" style="margin-bottom:16px">
+      Desde que <strong>Compras emite la orden</strong> hasta que
+      <strong>Logística firma la conformidad</strong>, todo ocurre dentro de la plataforma.
+    </p>
+
+    <div class="vflow">
+      <div class="vf-item done">
+        <div class="vf-dot"></div>
+        <span class="vf-icon">📋</span>
+        <div class="vf-body">
+          <h4>Orden de Compra</h4>
+          <p>Compras crea, emite y aprueba la OC con materiales y cantidades exactas</p>
+        </div>
+      </div>
+      <div class="vf-item done">
+        <div class="vf-dot"></div>
+        <span class="vf-icon">📦</span>
+        <div class="vf-body">
+          <h4>Paquetes / Bultos</h4>
+          <p>El proveedor arma cada bulto y genera su etiqueta QR única</p>
+        </div>
+      </div>
+      <div class="vf-item done">
+        <div class="vf-dot"></div>
+        <span class="vf-icon">🚚</span>
+        <div class="vf-body">
+          <h4>Despacho</h4>
+          <p>Se registran transportista, conductor y vehículo. El camión sale a ruta</p>
+        </div>
+      </div>
+      <div class="vf-item done">
+        <div class="vf-dot"></div>
+        <span class="vf-icon">📥</span>
+        <div class="vf-body">
+          <h4>Recepción</h4>
+          <p>Logística ya sabe qué viene. Verifica bulto a bulto al llegar</p>
+        </div>
+      </div>
+      <div class="vf-item">
+        <div class="vf-dot" style="background:var(--green)"></div>
+        <span class="vf-icon">✅</span>
+        <div class="vf-body">
+          <h4>Conformidad</h4>
+          <p>Se documenta si llegó todo correcto o si hubo diferencias. Ciclo cerrado</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip" style="margin-top:16px">
+      <span class="tip-icon">⚡</span>
+      <p>Cada paso <strong>activa automáticamente</strong> el siguiente.
+      Al confirmar el retiro del camión, la recepción en destino se crea sola.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S06 — PASO 1: OC
+══════════════════════════════════════════════ -->
+<section class="slide" id="s5">
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div style="background:var(--sky);color:white;width:28px;height:28px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:900;font-size:13px;flex-shrink:0">1</div>
+      <div class="tag" style="margin:0">Orden de Compra</div>
+    </div>
+    <h2 class="title">Ana emite<br>la <span class="hl">OC</span></h2>
+
+    <!-- OC mockup card -->
+    <div style="background:white;border-radius:18px;padding:18px;
+      box-shadow:0 8px 32px rgba(26,60,94,.2);margin:8px 0 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-weight:900;font-size:14px;color:#1a3c5e">📋 OC-TGI-00001</div>
+        <span class="badge badge-green">APROBADA</span>
+      </div>
+      <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">
+        Electrocentral S.A. · 15/05/2026
+      </div>
+      <div style="border-top:1px solid #f3f4f6;padding-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;
+          padding:5px 0;border-bottom:1px solid #f9fafb;color:#374151">
+          <span>Cable 16mm²</span>
+          <span style="font-weight:700;color:#1a3c5e">500 m</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;
+          padding:5px 0;color:#374151">
+          <span>Transformador 220V</span>
+          <span style="font-weight:700;color:#1a3c5e">20 u</span>
+        </div>
+      </div>
+      <div style="margin-top:10px;background:#eff6ff;border-radius:10px;
+        padding:8px 12px;font-size:11px;color:#1d4ed8;font-weight:600">
+        ✓ Saldo disponible validado en tiempo real
+      </div>
+    </div>
+
+    <p class="body-text" style="margin-bottom:14px">
+      Ana necesita materiales. Los carga en la plataforma, selecciona el proveedor y
+      especifica cantidades. El sistema <strong>valida cada dato antes de avanzar</strong>.
+      El proveedor recibe la notificación al instante.
+    </p>
+
+    <div class="glass">
+      <div style="font-size:12px;font-weight:700;opacity:.5;margin-bottom:10px;
+        letter-spacing:.1em;text-transform:uppercase">Estados de la OC</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="badge badge-gray">BORRADOR</span>
+        <span style="opacity:.4;font-size:12px">→</span>
+        <span class="badge badge-blue">EMITIDA</span>
+        <span style="opacity:.4;font-size:12px">→</span>
+        <span class="badge badge-green">APROBADA</span>
+        <span style="opacity:.4;font-size:12px">→</span>
+        <span class="badge badge-gray">CERRADA</span>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <p>Una OC <strong>no puede aprobarse sola</strong>: primero pasa por Compras (emite)
+      y luego por el administrador (aprueba). El flujo garantiza el doble control.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S07 — PASO 2: PAQUETES
+══════════════════════════════════════════════ -->
+<section class="slide" id="s6">
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div style="background:#10b981;color:white;width:28px;height:28px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:900;font-size:13px;flex-shrink:0">2</div>
+      <div class="tag" style="margin:0">Paquetes / Bultos</div>
+    </div>
+    <h2 class="title">Carlos arma<br>los <span class="hl-g">bultos</span></h2>
+
+    <div class="illo" style="margin:8px 0 16px">
+      <!-- Package with QR -->
+      <svg class="f1" width="160" height="150" viewBox="0 0 160 150">
+        <rect x="8" y="44" width="144" height="100" rx="10" fill="#10b981"/>
+        <rect x="8" y="44" width="144" height="24" rx="10" fill="#059669"/>
+        <polygon points="8,44 80,14 152,44" fill="#34d399"/>
+        <rect x="74" y="14" width="12" height="130" fill="#fbbf24" opacity=".85"/>
+        <rect x="8" y="88" width="144" height="12" fill="#fbbf24" opacity=".85"/>
+        <!-- Bow -->
+        <ellipse cx="52" cy="42" rx="22" ry="10" fill="#f59e0b" transform="rotate(-18,52,42)" opacity=".9"/>
+        <ellipse cx="108" cy="42" rx="22" ry="10" fill="#f59e0b" transform="rotate(18,108,42)" opacity=".9"/>
+        <circle cx="80" cy="38" r="10" fill="#d97706"/>
+        <!-- QR sticker -->
+        <rect x="18" y="60" width="46" height="46" rx="5" fill="white" opacity=".95"/>
+        <rect x="22" y="64" width="12" height="12" rx="1" fill="#1a3c5e"/>
+        <rect x="36" y="64" width="12" height="12" rx="1" fill="#1a3c5e"/>
+        <rect x="22" y="78" width="12" height="12" rx="1" fill="#1a3c5e"/>
+        <rect x="36" y="76" width="6" height="6" fill="#1a3c5e"/>
+        <rect x="44" y="70" width="6" height="6" fill="#1a3c5e"/>
+        <rect x="30" y="82" width="8" height="8" fill="#1a3c5e"/>
+        <rect x="42" y="82" width="8" height="8" fill="#1a3c5e"/>
+        <!-- Label -->
+        <rect x="18" y="108" width="46" height="14" rx="3" fill="#f3f4f6"/>
+        <text x="41" y="119" font-size="7" text-anchor="middle" fill="#374151" font-weight="700">PK-TGI-00001</text>
+        <!-- Cute face -->
+        <circle cx="116" cy="78" r="5" fill="white" opacity=".55"/>
+        <circle cx="130" cy="78" r="5" fill="white" opacity=".55"/>
+        <path d="M111 90 Q123 98 135 90" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+      </svg>
+    </div>
+
+    <p class="body-text" style="margin-bottom:14px">
+      Carlos recibe la OC en su panel de proveedor. Para cada bulto que prepara,
+      registra qué materiales incluye. El sistema <strong>impide superar lo pedido</strong>
+      y genera automáticamente una <strong>etiqueta QR única</strong> para ese paquete.
+    </p>
+
+    <div class="glass glass-green">
+      <div class="row"><span class="row-icon">🔒</span>
+        <div class="row-body"><h4>Saldo bloqueado</h4>
+        <p>Si la OC pide 500m de cable, es imposible empacar 501m. El sistema lo corta</p></div>
+      </div>
+    </div>
+    <div class="glass glass-green">
+      <div class="row"><span class="row-icon">🏷️</span>
+        <div class="row-body"><h4>QR único por bulto</h4>
+        <p>Cada paquete tiene su código. En destino se escanea para identificarlo al instante</p></div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <p>El proveedor puede <strong>duplicar un paquete</strong> si necesita preparar varios
+      bultos iguales. Un click, no repetir el trabajo.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S08 — PASO 3: DESPACHO + PORTÓN
+══════════════════════════════════════════════ -->
+<section class="slide" id="s7">
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div style="background:#f59e0b;color:white;width:28px;height:28px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:900;font-size:13px;flex-shrink:0">3</div>
+      <div class="tag" style="margin:0">Despacho</div>
+    </div>
+    <h2 class="title">El camión<br><span class="hl-a">sale en ruta</span></h2>
+
+    <!-- Truck + gate illustration -->
+    <div class="illo" style="margin:8px 0 16px">
+      <svg width="290" height="140" viewBox="0 0 290 140">
+        <!-- Road -->
+        <rect x="0" y="114" width="290" height="26" fill="#0f172a"/>
+        <rect x="0" y="112" width="290" height="4" fill="#1e3a5a"/>
+        <rect x="16" y="120" width="28" height="3" rx="1.5" fill="rgba(255,255,255,.2)"/>
+        <rect x="64" y="120" width="28" height="3" rx="1.5" fill="rgba(255,255,255,.2)"/>
+        <rect x="116" y="120" width="28" height="3" rx="1.5" fill="rgba(255,255,255,.2)"/>
+
+        <!-- Warehouse gate (right) -->
+        <rect x="208" y="20" width="82" height="94" rx="3" fill="#1e3a5a"/>
+        <polygon points="204,20 249,4 293,20" fill="#152a40"/>
+        <rect x="222" y="72" width="54" height="42" rx="3" fill="#0a1628"/>
+        <rect x="222" y="72" width="26" height="42" rx="2" fill="#1a3362" opacity=".7"/>
+        <rect x="250" y="72" width="26" height="42" rx="2" fill="#1a3362" opacity=".7"/>
+        <rect x="234" y="64" width="30" height="10" rx="4" fill="#fef08a" opacity=".8"/>
+        <!-- Guard -->
+        <circle cx="215" cy="93" r="8" fill="#fed7aa"/>
+        <rect x="208" y="101" width="14" height="18" rx="3" fill="#1d4ed8"/>
+        <rect x="218" y="103" width="8" height="12" rx="2" fill="white" opacity=".8"/>
+
+        <!-- Truck (animated) -->
+        <g class="truck-a">
+          <rect x="0" y="34" width="152" height="80" rx="5" fill="#2d5a8a"/>
+          <rect x="6" y="40" width="140" height="68" rx="3" fill="#1e4a7a"/>
+          <rect x="10" y="46" width="28" height="54" rx="2" fill="#34d399" opacity=".65"/>
+          <rect x="42" y="46" width="28" height="54" rx="2" fill="#5ab4ff" opacity=".65"/>
+          <rect x="74" y="46" width="28" height="54" rx="2" fill="#fbbf24" opacity=".65"/>
+          <rect x="106" y="46" width="28" height="54" rx="2" fill="#f87171" opacity=".65"/>
+          <!-- Cab -->
+          <rect x="154" y="44" width="72" height="70" rx="5" fill="#3b6ea5"/>
+          <rect x="160" y="48" width="58" height="40" rx="4" fill="#7eb8e8" opacity=".6"/>
+          <line x1="190" y1="48" x2="190" y2="88" stroke="#5a9fd4" stroke-width="1.5"/>
+          <rect x="218" y="80" width="12" height="7" rx="2.5" fill="#fef3c7"/>
+          <!-- Wheels -->
+          <circle cx="38"  cy="116" r="10" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+          <circle cx="38"  cy="116" r="4" fill="#3b6ea5"/>
+          <circle cx="118" cy="116" r="10" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+          <circle cx="118" cy="116" r="4" fill="#3b6ea5"/>
+          <circle cx="198" cy="116" r="10" fill="#0f172a" stroke="#3b6ea5" stroke-width="2.5"/>
+          <circle cx="198" cy="116" r="4" fill="#3b6ea5"/>
+        </g>
+      </svg>
+    </div>
+
+    <p class="body-text" style="margin-bottom:14px">
+      Los bultos en estado <strong>LISTO</strong> se seleccionan para el despacho.
+      Se asigna el transportista y se registran <strong>conductor, vehículo y patente</strong>
+      en el momento del retiro.
+    </p>
+
+    <div class="glass glass-amber">
+      <div class="row"><span class="row-icon">⚡</span>
+        <div class="row-body"><h4>Recepción automática</h4>
+        <p>Al confirmar el retiro del camión, la plataforma crea la recepción en destino automáticamente</p></div>
+      </div>
+    </div>
+    <div class="glass">
+      <div style="font-size:12px;opacity:.5;margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">DSP-AMS-00001</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
+        <div><div style="opacity:.5;font-size:10px">Transportista</div><div style="font-weight:700">TransRuta S.A.</div></div>
+        <div><div style="opacity:.5;font-size:10px">Conductor</div><div style="font-weight:700">Juan Rodríguez</div></div>
+        <div><div style="opacity:.5;font-size:10px">Patente</div><div style="font-weight:700">ABC 123</div></div>
+        <div><div style="opacity:.5;font-size:10px">Bultos</div><div style="font-weight:700">3 paquetes</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S09 — PASOS 4+5: RECEPCIÓN Y CONFORMIDAD
+══════════════════════════════════════════════ -->
+<section class="slide" id="s8">
+  <div class="sc">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div style="background:#8b5cf6;color:white;width:28px;height:28px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:900;font-size:13px;flex-shrink:0">4</div>
+      <div style="background:#10b981;color:white;width:28px;height:28px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:900;font-size:13px;flex-shrink:0">5</div>
+      <div class="tag" style="margin:0">Recepción · Conformidad</div>
+    </div>
+    <h2 class="title">Lucía recibe<br>y <span class="hl-v">cierra el ciclo</span></h2>
+
+    <div class="illo" style="margin:8px 0 14px">
+      <!-- Warehouse inspector -->
+      <svg width="220" height="150" viewBox="0 0 220 150">
+        <!-- Floor -->
+        <rect x="0" y="120" width="220" height="30" fill="#1e293b"/>
+        <!-- Shelves -->
+        <rect x="0" y="10" width="72" height="110" rx="3" fill="#1e3a5a"/>
+        <rect x="0" y="44" width="72" height="4" fill="#152a40"/>
+        <rect x="0" y="82" width="72" height="4" fill="#152a40"/>
+        <rect x="6" y="18" width="18" height="22" rx="2" fill="#34d399" opacity=".75"/>
+        <rect x="28" y="18" width="18" height="22" rx="2" fill="#3b82f6" opacity=".75"/>
+        <rect x="50" y="18" width="16" height="22" rx="2" fill="#f59e0b" opacity=".75"/>
+        <rect x="6" y="54" width="18" height="24" rx="2" fill="#8b5cf6" opacity=".75"/>
+        <rect x="28" y="54" width="18" height="24" rx="2" fill="#ef4444" opacity=".75"/>
+        <!-- Packages on floor -->
+        <rect x="90"  y="88" width="36" height="32" rx="4" fill="#3b82f6" opacity=".85"/>
+        <rect x="132" y="88" width="36" height="32" rx="4" fill="#34d399" opacity=".85"/>
+        <rect x="110" y="62" width="36" height="28" rx="4" fill="#fbbf24" opacity=".85"/>
+        <!-- Lucía -->
+        <circle cx="186" cy="74" r="16" fill="#fbbf24"/>
+        <ellipse cx="186" cy="59" rx="16" ry="7" fill="#1a1a2e"/>
+        <circle cx="172" cy="64" r="6" fill="#1a1a2e"/>
+        <circle cx="200" cy="64" r="6" fill="#1a1a2e"/>
+        <rect x="170" y="90" width="32" height="38" rx="7" fill="#8b5cf6"/>
+        <rect x="152" y="96" width="18" height="8" rx="4" fill="#fbbf24"/>
+        <rect x="200" y="96" width="18" height="8" rx="4" fill="#fbbf24"/>
+        <!-- Clipboard -->
+        <rect x="202" y="88" width="18" height="24" rx="3" fill="white"/>
+        <rect x="208" y="84" width="6" height="6" rx="1" fill="#d1d5db"/>
+        <text x="204" y="102" font-size="10" fill="#16a34a" font-weight="900">✓</text>
+        <rect x="205" y="105" width="12" height="1.5" fill="#9ca3af"/>
+        <rect x="205" y="109" width="10" height="1.5" fill="#9ca3af"/>
+        <!-- Smile -->
+        <path d="M178 82 Q186 89 194 82" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+        <!-- Legs -->
+        <rect x="174" y="126" width="10" height="22" rx="4" fill="#1e40af"/>
+        <rect x="188" y="126" width="10" height="22" rx="4" fill="#1e40af"/>
+      </svg>
+    </div>
+
+    <p class="body-text" style="margin-bottom:14px">
+      Lucía <strong>ya sabe qué bultos deben llegar</strong> antes de que el camión
+      aparezca. La recepción está pre-armada con los paquetes esperados.
+      Los verifica uno a uno y documenta si <strong>todo llegó bien o si hay diferencias</strong>.
+    </p>
+
+    <div class="glass glass-violet">
+      <div class="row"><span class="row-icon">📥</span>
+        <div class="row-body"><h4>Recepción guiada</h4>
+        <p>Lista de bultos esperados con datos del despacho: qué viene, cuánto y de quién</p></div>
+      </div>
+    </div>
+    <div class="glass glass-green">
+      <div class="row"><span class="row-icon">✅</span>
+        <div class="row-body"><h4>Conformidad documentada</h4>
+        <p>Conforme o No Conforme. Las diferencias quedan registradas con observaciones</p></div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <p>Si hay una diferencia, existe evidencia digital de <strong>qué se recibió vs.
+      qué se pedía</strong>. El reclamo al proveedor tiene respaldo inmediato.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S10 — VALOR POR ROL
+══════════════════════════════════════════════ -->
+<section class="slide" id="s9">
+  <div class="sc">
+    <div class="tag">El valor para cada uno</div>
+    <h2 class="title">¿Qué gana<br>cada <span class="hl">actor</span>?</h2>
+
+    <div class="glass glass-sky" style="margin-bottom:10px">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+        <span style="font-size:28px">👩‍💼</span>
+        <div><div style="font-weight:800;font-size:14px">Compras · Ana</div>
+        <div style="font-size:11px;opacity:.6">"Sé en qué estado está cada pedido en todo momento"</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--sky-lt)">→</span>Visibilidad del ciclo completo de cada OC</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--sky-lt)">→</span>Saldo de materiales calculado en tiempo real</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--sky-lt)">→</span>Historial auditable ante cualquier reclamo</div>
+      </div>
+    </div>
+
+    <div class="glass glass-green" style="margin-bottom:10px">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+        <span style="font-size:28px">👷</span>
+        <div><div style="font-weight:800;font-size:14px">Proveedor · Carlos</div>
+        <div style="font-size:11px;opacity:.6">"Sé exactamente qué empacar y genero las etiquetas solo"</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--green)">→</span>OC detallada: materiales, cantidades y unidades</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--green)">→</span>Etiquetas QR generadas por la plataforma</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:var(--green)">→</span>Registro de cada entrega con conductor y vehículo</div>
+      </div>
+    </div>
+
+    <div class="glass glass-violet">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+        <span style="font-size:28px">📦</span>
+        <div><div style="font-weight:800;font-size:14px">Logística · Lucía</div>
+        <div style="font-size:11px;opacity:.6">"El camión no es una sorpresa — ya sé qué trae"</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:#c4b5fd">→</span>Recepción pre-armada con bultos esperados</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:#c4b5fd">→</span>Verificación guiada paquete a paquete</div>
+        <div style="font-size:13px;display:flex;gap:6px"><span style="color:#c4b5fd">→</span>Conformidad documentada con diferencias</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S11 — PARA DIRECCIÓN
+══════════════════════════════════════════════ -->
+<section class="slide" id="s10">
+  <div class="sc">
+    <div class="tag">Rol: Dirección General</div>
+    <h2 class="title">Lo que ve<br><span class="hl-g">Gerencia</span></h2>
+    <p class="body-text" style="margin-bottom:16px">
+      Sin pedir reportes. Sin esperar días. Gerencia entra al dashboard
+      y <strong>ve el estado de la operación ahora mismo</strong>,
+      en todas las empresas del grupo.
+    </p>
+
+    <!-- Dashboard mockup -->
+    <div style="background:#0a1628;border-radius:18px;padding:18px;
+      border:1px solid rgba(255,255,255,.1);margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:13px;font-weight:700;color:var(--sky-lt)">Dashboard — Todas las empresas</div>
+        <div style="font-size:10px;opacity:.35">15/05/2026</div>
+      </div>
+      <div class="stats-row" style="margin:0 0 14px">
+        <div class="stat-b">
+          <div class="stat-n" style="color:var(--sky-lt)">8</div>
+          <div class="stat-l">OCs activas</div>
+        </div>
+        <div class="stat-b">
+          <div class="stat-n" style="color:var(--green)">12</div>
+          <div class="stat-l">Bultos LISTO</div>
+        </div>
+        <div class="stat-b">
+          <div class="stat-n" style="color:var(--amber)">1</div>
+          <div class="stat-l">En tránsito</div>
+        </div>
+      </div>
+      <div style="font-size:10px;font-weight:700;opacity:.4;margin-bottom:8px;letter-spacing:.1em">ÚLTIMAS ACTIVIDADES</div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,.05);
+          border-radius:8px;padding:7px 10px;font-size:11px">
+          <span>DSP-AMS-00001 retirado</span>
+          <span style="opacity:.4">hace 2h</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,.05);
+          border-radius:8px;padding:7px 10px;font-size:11px">
+          <span>OC-TGI-00008 aprobada</span>
+          <span style="opacity:.4">hoy 09:15</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,.05);
+          border-radius:8px;padding:7px 10px;font-size:11px">
+          <span>PK-AMS-00005 LISTO</span>
+          <span style="opacity:.4">hoy 08:40</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass glass-green">
+      <div class="row"><span class="row-icon">📊</span>
+        <div class="row-body"><h4>KPIs de proveedores</h4>
+        <p>Tasas de cumplimiento, tiempos de preparación, índice de conformidades</p></div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <p>Todos los datos están en la misma base. <strong>No hay nadie que prepare un reporte</strong>
+      — los números reflejan el estado real de la operación en tiempo real.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S12 — ANTES vs DESPUÉS
+══════════════════════════════════════════════ -->
+<section class="slide" id="s11">
+  <div class="sc">
+    <div class="tag">El impacto real</div>
+    <h2 class="title">De esto se<br><span class="hl">trata</span></h2>
+    <p class="body-text" style="margin-bottom:14px">
+      No es solo tecnología. Es <strong>eliminar fricciones</strong>
+      del proceso de abastecimiento que hoy cuestan tiempo y dinero.
+    </p>
+
+    <div class="ba-before">
+      <h3>😵 Antes</h3>
+      <div class="ba-item"><span>❌</span>Pedido por mail, confirmación por WhatsApp</div>
+      <div class="ba-item"><span>❌</span>Saldos en Excel siempre desactualizados</div>
+      <div class="ba-item"><span>❌</span>Bultos sin identificación única ni QR</div>
+      <div class="ba-item"><span>❌</span>Sorpresas al recibir el camión</div>
+      <div class="ba-item"><span>❌</span>Reclamos al proveedor sin evidencia</div>
+      <div class="ba-item"><span>❌</span>Gerencia espera días para ver reportes</div>
+    </div>
+
+    <div class="ba-after">
+      <h3>✅ Después</h3>
+      <div class="ba-item"><span>✓</span>OC en plataforma, notificación instantánea</div>
+      <div class="ba-item"><span>✓</span>Saldo en tiempo real, excesos bloqueados</div>
+      <div class="ba-item"><span>✓</span>QR único por bulto, trazable en todo el ciclo</div>
+      <div class="ba-item"><span>✓</span>Recepción pre-armada, verificación guiada</div>
+      <div class="ba-item"><span>✓</span>Conformidad documentada con diferencias</div>
+      <div class="ba-item"><span>✓</span>Dashboard en vivo, sin intermediarios</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════
+  S13 — DEMO CTA
+══════════════════════════════════════════════ -->
+<section class="slide" id="s12">
+  <div class="sc center" style="justify-content:center;gap:6px">
+
+    <div class="illo" style="margin-bottom:8px">
+      <svg class="f1" width="90" height="90" viewBox="0 0 90 90">
+        <rect x="8" y="26" width="74" height="56" rx="8" fill="#3b82f6"/>
+        <polygon points="8,26 45,6 82,26" fill="#60a5fa"/>
+        <rect x="40" y="6" width="10" height="76" fill="#fbbf24" opacity=".85"/>
+        <rect x="8" y="47" width="74" height="10" fill="#fbbf24" opacity=".85"/>
+        <ellipse cx="30" cy="24" rx="14" ry="7" fill="#f59e0b" transform="rotate(-18,30,24)" opacity=".9"/>
+        <ellipse cx="60" cy="24" rx="14" ry="7" fill="#f59e0b" transform="rotate(18,60,24)" opacity=".9"/>
+        <circle cx="45" cy="22" r="8" fill="#d97706"/>
+        <rect x="16" y="56" width="18" height="18" rx="2" fill="rgba(255,255,255,.9)"/>
+        <rect x="18" y="58" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="25" y="58" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="18" y="65" width="5" height="5" fill="#1a3c5e"/>
+        <rect x="25" y="63" width="3" height="3" fill="#1a3c5e"/>
+        <rect x="23" y="67" width="5" height="5" fill="#1a3c5e"/>
+        <circle cx="62" cy="68" r="4" fill="white" opacity=".6"/>
+        <circle cx="72" cy="68" r="4" fill="white" opacity=".6"/>
+        <path d="M58 76 Q66 83 74 76" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
+      </svg>
+    </div>
+
+    <div class="tag" style="justify-content:center">Plataforma Abastecimiento Colaborativo</div>
+    <h2 class="title" style="font-size:clamp(26px,8vw,38px)">
+      ¿Listos para<br>verlo <span class="hl">en vivo</span>?
+    </h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.6;max-width:300px;margin:0 auto">
+      El sistema está corriendo con datos de demo.
+      Podés explorar todos los roles y el ciclo completo.
+    </p>
+
+    <div style="background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);
+      border-radius:12px;padding:10px 20px;font-family:monospace;font-size:14px;
+      margin:12px 0 4px;letter-spacing:.05em">
+      http://localhost:4100
+    </div>
+
+    <div class="stats-row" style="margin:16px 0 10px">
+      <div class="stat-b">
+        <div class="stat-n" style="color:var(--sky-lt)">5</div>
+        <div class="stat-l">Roles de usuario</div>
+      </div>
+      <div class="stat-b">
+        <div class="stat-n" style="color:var(--green)">5</div>
+        <div class="stat-l">Pasos del ciclo</div>
+      </div>
+      <div class="stat-b">
+        <div class="stat-n" style="color:var(--amber)">∞</div>
+        <div class="stat-l">Trazabilidad</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;opacity:.4;line-height:1.8">
+      admin.global / Admin123!<br>
+      prov.electrocentral / Proveedor123!
+    </div>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<!-- Bottom nav bar -->
+<div class="nav-bar">
+  <button class="nav-btn dim" id="nb-prev" onclick="go(-1)">‹</button>
+  <div class="nav-dots" id="ndots"></div>
+  <div class="counter" id="ncnt"></div>
+  <button class="nav-btn" id="nb-next" onclick="go(1)">›</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const N = slides.length;
+let cur = 0;
+
+function render() {
+  // Slides
+  slides.forEach((s,i) => {
+    s.classList.remove('active','behind');
+    if (i === cur) s.classList.add('active');
+    else if (i < cur) s.classList.add('behind');
+  });
+
+  // Progress bar
+  document.getElementById('pfill').style.width = ((cur+1)/N*100) + '%';
+
+  // Dots
+  const nd = document.getElementById('ndots');
+  nd.innerHTML = '';
+  const show = N <= 13;
+  if (show) {
+    slides.forEach((_,i) => {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i===cur?' on':'');
+      d.onclick = () => goTo(i);
+      nd.appendChild(d);
+    });
+  }
+
+  // Counter
+  document.getElementById('ncnt').textContent = `${cur+1}/${N}`;
+
+  // Nav buttons
+  document.getElementById('nb-prev').classList.toggle('dim', cur===0);
+  document.getElementById('nb-next').classList.toggle('dim', cur===N-1);
+}
+
+function goTo(n) {
+  if (n<0||n>=N||n===cur) return;
+  cur = n;
+  render();
+}
+
+function go(d) { goTo(cur+d); }
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); go(1); }
+  if (e.key==='ArrowLeft')               { e.preventDefault(); go(-1); }
+  if (e.key==='Home') goTo(0);
+  if (e.key==='End')  goTo(N-1);
+});
+
+// Touch swipe
+let sx=0, sy=0, moved=false;
+document.addEventListener('touchstart', e => {
+  sx = e.touches[0].clientX;
+  sy = e.touches[0].clientY;
+  moved = false;
+}, { passive:true });
+document.addEventListener('touchmove', e => {
+  moved = true;
+}, { passive:true });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - sx;
+  const dy = e.changedTouches[0].clientY - sy;
+  // Only navigate on clear horizontal swipe, not on scroll
+  if (Math.abs(dx) > Math.abs(dy)*1.5 && Math.abs(dx) > 45) {
+    go(dx < 0 ? 1 : -1);
+  }
+}, { passive:true });
+
+// Tap left/right halves (not on nav bar area)
+document.getElementById('deck').addEventListener('click', e => {
+  if (e.target.closest('.nav-bar')) return;
+  const x = e.clientX;
+  const w = window.innerWidth;
+  if (x > w * 0.65) go(1);
+  else if (x < w * 0.35) go(-1);
+});
+
+render();
+</script>
+</body>
+</html>
